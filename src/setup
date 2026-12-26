@@ -10,7 +10,7 @@ end run
 
 on getDTDBs()
   set retVal to ""
-  tell application "DEVONthink Pro"
+  tell application id "DNtp"
     repeat with theDB in databases
       set dbUUID to uuid of theDB as string
       set dbName to name of theDB as string

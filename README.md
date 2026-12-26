@@ -1,32 +1,48 @@
-DEVONthink Search Alfred 2 Workflow
-==================================
+# DEVONthink Search Alfred Workflow
 
-Features
---------
+## Installation
 
-This workflow allows you to search your DEVONthink documents from within Alfred. It supports DEVONthink Personal as well as DEVONthink Pro (with multiple databases)
+[Download the workflow](https://github.com/hemicyon/devonthink-document-search/releases/latest) and open to install in Alfred.
 
-Installation
-------------
+## Features
 
-[Download](http://bit.ly/18s4R1b) and import into Alfred 2.
+Search your DEVONthink documents with Alfred. 
 
-Usage
------
+![](./images/dt-options.png)
 
-### Keywords
+## Initial Setup
 
-* **`devon [your search string]`** - Search in all databases
+Before first use, run the `dtr` command to refresh the list of databases. Use `dtr` to refresh the database list after adding or removing any other databases in DEVONthink. Note: only open databases are discoverable. 
 
-![](https://dl.dropboxusercontent.com/u/5453663/devon.png)
+![](./images/dt-db-refresh.png)
 
-* **`devondb [your search string]`** - Search in specific database
+## Usage
 
-![](https://dl.dropboxusercontent.com/u/5453663/devondb1.png)
-![](https://dl.dropboxusercontent.com/u/5453663/devondb2.png)
+Use `dt [your search string]` to search all available databases. 
 
-* **`devondb!`** - Refresh database list
+![](./images/dt-search.png)
 
-The association between database names and uuids can only be obtained via AppleScript. This is done automatically if you run the `devondb` command for the first time. The information is then cached for better performance. If you add a new DEVONthink database later on, you'll have to run the `devondb!` command to refresh the database list.
+- `↩` to open the record in a new window
+- `⌘↩` to open the record in a new tab
+- `⌥↩` to narrow search to a specific database
 
-![](https://dl.dropboxusercontent.com/u/5453663/devondb!.png)
+Use `dtb [your search string]` to select a database to search.
+
+![](./images/dt-db-select.png)
+
+- `↩` to search the selected database
+- `⌥↩` to open the selected database in DEVONthink
+
+![](./images/dt-db-search.png)
+
+## Compatibility
+
+Confirmed compatibility with Alfred 6, Alfred 5, and DEVONthink 3
+
+## Note
+
+This workflow relies on DEVONthink's native Applescript search engine, which means DEVONthink must be open and running in order to execute searches with Alfred.
+
+## Credits
+
+Fork of [Marko Kaestner](https://github.com/markokaestner)'s [DEVONthink Document Search Alfred 2 Workflow](https://github.com/markokaestner/devonthink-document-search) ([presumed abandoned](https://github.com/markokaestner/devonthink-document-search/issues/3))

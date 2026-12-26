@@ -1,8 +1,9 @@
+#!/bin/bash
+
 . workflowHandler.sh
 
 QUERY="$1"
-UUID=$(date +"%s")
-DB=$(getPref "searchdb" 0)
+DB="${2:-all}"
 DATADIR="$(getDataDir)"
 DBFILE="${DATADIR}/databases"
 
@@ -10,43 +11,59 @@ setupDatabases() {
 	./setup > "$DBFILE"
 }
 
-showDatabases() {
-	addResult "${UUID}1" "all" "All databases" "" "icon.png" "yes"
-	COUNT=1
-	while read DB; do
-		DBUUID=${DB%%|*}
-		DBNAME=${DB##*|}
-		addResult "${UUID}${COUNT}" "$DBUUID" "$DBNAME" "" "icon.png" "yes"
-		let COUNT+=1
-	done < "$DBFILE"
-}
-
 showResults() {
-	OLDIFS="$IFS"
-	IFS='
-'
+	local COUNT
+	local MATCHES
+	local FILENAME UUID DBNAME
 
-	if [ "$DB" == "all" ]; then
-		MATCHES=$(/usr/bin/mdfind "(kMDItemContentType == 'com.devon-technologies.metadata.think' || kMDItemContentType == 'com.devon-technologies.metadata.thinkpro') && (kMDItemDisplayName == '*${QUERY}*'cd || kMDItemFinderComment == '*${QUERY}*'cd || kMDItemTextContent == '*${QUERY}*'cd || kMDItemTitle == '*${QUERY}*'cd)")
+	if [[ "$limitResults" == "1" ]]; then
+		LIMIT="${maxResults}"
 	else
-		MATCHES=$(/usr/bin/mdfind "(kMDItemContentType == 'com.devon-technologies.metadata.think' || kMDItemContentType == 'com.devon-technologies.metadata.thinkpro') && (kMDItemDisplayName == '*${QUERY}*'cd || kMDItemFinderComment == '*${QUERY}*'cd || kMDItemTextContent == '*${QUERY}*'cd || kMDItemTitle == '*${QUERY}*'cd)" | grep "$DB")
+		LIMIT=0
 	fi
+	
+	DBNAME="$DB"
+	MATCHES=$(/usr/bin/osascript - "$QUERY" "$DBNAME" << 'EOF'
+on run argv
+	set theQuery to item 1 of argv
+	set theDBName to item 2 of argv
 
-	COUNT=1
-	for MATCH in ${MATCHES[*]}; do
-		FILENAME=$(/usr/bin/mdls -name "kMDItemDisplayName" -raw $MATCH)
-		DBUUID=$(echo "$MATCH" | rev | cut -d "/" -f 3 | rev)
-		DBNAME=$(grep "$DBUUID" "$DBFILE" | cut -d "|" -f 2)
-		addResult "${RANDOM}${COUNT}" "$MATCH" "$FILENAME" "$DBNAME" "icon.png" "yes"
-		let COUNT+=1
-	done
+	tell application id "DNtp"
+		if theDBName is "all"
+			set results to search theQuery
+		else
+			set theDB to database theDBName
+			set results to search theQuery in root of theDB
+		end if
 
-	IFS="$OLDIFS"
-}
+		set tmpOutput to {}
+		set separator to ASCII character 9
 
-resetWorkflow() {
-	setPref "searchterm" "" 0
-	setPref "searchdb" "" 0
+		repeat with r in results
+			set end of tmpOutput to (name of r) & separator & ¬
+				(uuid of r) & separator & ¬
+				(name of database of r)
+		end repeat
+
+		set output to ""
+		repeat with i from 1 to count of tmpOutput
+			if i > 1 then set output to output & linefeed
+			set output to output & item i of tmpOutput
+		end repeat
+		return output
+		
+	end tell
+end run
+EOF
+)
+	while IFS=$'\t' read -r FILENAME UUID DBNAME; do
+		addJSONResult "$UUID" "$UUID" "$FILENAME" "$DBNAME" "icon.png" "yes"
+		((COUNT++))
+		if [[ "$LIMIT" -gt 0 ]] && (( COUNT >= LIMIT )); then
+			break
+		fi
+	done <<< "$MATCHES"
+
 }
 
 main() {
@@ -57,16 +74,12 @@ main() {
 	if [ ! -f "$DBFILE" ]; then
 		setupDatabases
 	fi
-	
-	if [ -z "$DB" ]; then
-		setPref "searchterm" "$QUERY" 0
-		showDatabases
-	else
-		showResults
-		resetWorkflow
-	fi
-	
-	getXMLResults
+
+	showResults
+
+	echo "RESULT COUNT: ${#JSON_RESULTS[@]}" >&2
+	getJSONResults
+
 }
 
 main

@@ -1,7 +1,7 @@
 #!/bin/bash
 
-VPREFS="${HOME}/Library/Caches/com.runningwithcrayons.Alfred-2/Workflow Data/"
-NVPREFS="${HOME}/Library/Application Support/Alfred 2/Workflow Data/"
+VPREFS="${HOME}/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/"
+NVPREFS="${HOME}/Library/Application Support/Alfred/Workflow Data/"
 
 RESULTS=()
 
@@ -27,12 +27,8 @@ addResult() {
 getXMLResults() {
   echo "<?xml version='1.0'?><items>"
 
-#  if [ "${#string[@]}" = "0" ]; then
-#    echo "<item uid='oftask' arg='-' valid='no'><title>No results found</title><subtitle>Please try another search term</subtitle><icon></icon></item>"
-#  fi
-
-  for R in ${RESULTS[*]}; do
-    echo "$R" | tr "\n" " "
+  for R in "${RESULTS[@]}"; do
+    printf '%s\n' "$R"
   done
 
   echo "</items>"
@@ -61,7 +57,7 @@ getDataDir() {
 }
 
 ###############################################################################
-# Get the workflow cache dri
+# Get the workflow cache dir
 ###############################################################################
 getCacheDir() {
   local BUNDLEID=$(getBundleId)
@@ -69,76 +65,73 @@ getCacheDir() {
 }
 
 ###############################################################################
-# Save key=value to the workflow properties
-#
-# $1 key
-# $2 value
-# $3 non-volatile 0/1
-# $4 filename (optional, filename will be "settings" if not specified)
+# JSON for showResults() owing to xml being deprecated and
+# needing more robust functionality and compatability. 
 ###############################################################################
-setPref() {
-  local BUNDLEID=$(getBundleId)
-  if [ "$3" = "0" ]; then
-    local PREFDIR="${VPREFS}${BUNDLEID}"
-  else
-    local PREFDIR="${NVPREFS}${BUNDLEID}"
-  fi
 
-  if [ ! -d "$PREFDIR" ]; then
-    mkdir -p "$PREFDIR"
-  fi
+JSON_RESULTS=()
 
-  if [ -z "$4" ]; then
-    local PREFFILE="${PREFDIR}/settings"
-  else
-    local PREFFILE="${PREFDIR}/$4"
-  fi
+################################################################################
+# Adds a result to the result array
+#
+# $1 uid (uuid)
+# $1 arg (uuid)
+# $3 title (filename)
+# $4 subtitle (dbname)
+###############################################################################
 
-  if [ ! -f "$PREFFILE" ]; then
-    touch "$PREFFILE"
-  fi
-
-  local KEY_EXISTS=$(grep -c "$1=" "$PREFFILE")
-  if [ "$KEY_EXISTS" = "0" ]; then
-    echo "$1=$2" >> "$PREFFILE"
-  else
-    sed -i "" s/"$1=.*"/"$1=$2"/ "$PREFFILE"
-  fi
+addJSONResult() {
+  JSON_RESULTS+=("$1"$'\034'"$3"$'\034'"$4")
 }
 
 ###############################################################################
-# Read a value for a given key from the workflow preferences
-#
-# $1 key
-# $2 non-volatile 0/1
-# $3 filename (optional, filename will be "settings" if not specified)
+# Print JSON
 ###############################################################################
-getPref() {
-  local BUNDLEID=$(getBundleId)
-  if [ "$2" = "0" ]; then
-    local PREFDIR="${VPREFS}${BUNDLEID}"
-  else
-    local PREFDIR="${NVPREFS}${BUNDLEID}"
-  fi
 
-  if [ ! -d "$PREFDIR" ]; then
-    return
-  fi
+getJSONResults() {
+  {
+    for R in "${JSON_RESULTS[@]}"; do
+      IFS=$'\034' read -r UUID TITLE DBNAME <<< "$R"
+      printf '%s\0%s\0%s\0' "$UUID" "$TITLE" "$DBNAME"
+    done
+  } | SEARCHTERM="$QUERY" python3 -c '
+import json
+import os
+import sys
 
-  if [ -z "$3" ]; then
-    local PREFFILE="${PREFDIR}/settings"
-  else
-    local PREFFILE="${PREFDIR}/$3"
-  fi
+fields = sys.stdin.buffer.read().decode().split("\0")
+print(repr(fields), file=sys.stderr)
+items = []
 
-  if [ ! -f "$PREFFILE" ]; then
-    return
-  fi
+for i in range(0, len(fields) - 1, 3):
+#for i in range(0, len(fields) - 1, 3):
+  uuid, title, dbname = fields[i:i+3]
 
-  local VALUE=$(sed "/^\#/d" "$PREFFILE" | grep "$1"  | tail -n 1 | cut -d "=" -f2-)
-  echo "$VALUE"
-}
+  if not uuid:
+    continue
 
-getLang() {
-  defaults read .GlobalPreferences AppleLanguages | tr -d [:space:] | cut -c2-3
+  items.append({
+    "uid": uuid,
+    "title": title,
+    "subtitle": dbname,
+    "arg": uuid,
+    "mods": {
+      "alt": {
+        "valid": True,
+        "arg": " ",
+        "variables": {
+          "searchterm": os.environ["SEARCHTERM"],
+          "database_name": dbname
+        }
+      }
+    }
+  })
+
+print(json.dumps({
+  "variables": {
+    "searchterm": os.environ["SEARCHTERM"]
+  },
+  "items": items
+}, ensure_ascii=False))
+'
 }
