@@ -22,16 +22,16 @@ Use `dt [your search string]` to search all available databases.
 
 ![](./images/dt-search.png)
 
-- `↩` to open the record in a new window
-- `⌘↩` to open the record in a new tab
-- `⌥↩` to narrow search to a specific database
+- <kbd>↩</kbd> to open the record in a new window
+- <kbd>⌘</kbd><kbd>↩</kbd> to open the record in a new tab
+- <kbd>⌥</kbd><kbd>↩</kbd> to narrow search to a specific database
 
 Use `dtb [your search string]` to select a database to search.
 
 ![](./images/dt-db-select.png)
 
-- `↩` to search the selected database
-- `⌥↩` to open the selected database in DEVONthink
+- <kbd>↩</kbd> to search the selected database
+- <kbd>⌥</kbd><kbd>↩</kbd> to open the selected database in DEVONthink
 
 ![](./images/dt-db-search.png)
 
